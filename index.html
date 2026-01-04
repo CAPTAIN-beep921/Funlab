@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FunLab INSANE++ SECURE</title>
+<style>
+body{margin:0;background:#0a0a0a;color:white;font-family:Arial;text-align:center}
+button{padding:14px;font-size:16px;border-radius:12px;border:none;margin:6px;background:#00ff99}
+.game{display:none}
+canvas{border:2px solid white;touch-action:none}
+.progress{height:10px;background:#333;margin:10px}
+.fill{height:10px;background:#00ff99;width:0%}
+</style>
+</head>
+
+<body>
+
+<h1>🔥 FunLab INSANE++ 🔐</h1>
+<h3 id="levelText"></h3>
+
+<button onclick="openGame('craft')">🧪 Infinite Craft</button>
+<button onclick="openGame('draw')">🎨 Draw Match</button>
+<button onclick="openGame('pass')">🔐 Password Game</button>
+
+<div class="game" id="craft"><h2>Infinite Craft</h2><div id="items"></div><p id="craftResult"></p></div>
+<div class="game" id="draw"><h2>Draw Match</h2><p id="shapeText"></p>
+<canvas id="canvas" width="300" height="300"></canvas><br>
+<button onclick="clearCanvas()">Clear</button>
+<button onclick="checkDraw()">Submit</button></div>
+
+<div class="game" id="pass">
+<h2>Password Game</h2>
+<input id="userPass"><br>
+<button onclick="checkPassword()">Check</button>
+<div class="progress"><div class="fill" id="bar"></div></div>
+<p id="msg"></p>
+</div>
+
+<script>
+/* ===== SECURITY CORE ===== */
+const KEY="funlab_secure";
+function enc(v){return btoa(v*7+13)}
+function dec(v){return (atob(v)-13)/7}
+
+let level=1;
+let saved=localStorage.getItem(KEY);
+if(saved){
+  let v=dec(saved);
+  if(v>0 && v<10000) level=v;
+}
+function save(){localStorage.setItem(KEY,enc(level))}
+function nextLevel(){
+  level++;
+  save();
+  updateLevel();
+}
+function updateLevel(){
+  levelText.innerText="Level: "+level;
+}
+updateLevel();
+
+/* DEVTOOLS BLOCK */
+document.onkeydown=e=>{
+  if(e.keyCode==123||e.ctrlKey&&e.shiftKey||e.ctrlKey&&e.key=="u"){
+    e.preventDefault();
+    alert("❌ Hacking blocked");
+    location.reload();
+  }
+};
+setInterval(()=>{
+  if(window.outerWidth-window.innerWidth>200){
+    alert("❌ DevTools detected");
+    localStorage.clear();
+    location.reload();
+  }
+},1000);
+
+/* MENU */
+function openGame(id){
+  document.querySelectorAll('.game').forEach(g=>g.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+/* INFINITE CRAFT */
+let discovered=["Fire","Water","Earth"];
+let recipes={"Fire+Water":"Steam","Fire+Earth":"Lava","Water+Earth":"Mud"};
+let selected=null;
+function render(){
+  items.innerHTML="";
+  discovered.forEach(i=>{
+    let b=document.createElement("button");
+    b.innerText=i;
+    b.onclick=()=>select(i);
+    items.appendChild(b);
+  });
+}
+function select(i){
+  if(!selected){selected=i;craftResult.innerText=i;}
+  else{
+    let r=recipes[selected+"+"+i]||recipes[i+"+"+selected];
+    if(r&&!discovered.includes(r)){
+      discovered.push(r);
+      craftResult.innerText="🎉 "+r;
+      nextLevel();
+      render();
+    } else craftResult.innerText="❌ No result";
+    selected=null;
+  }
+}
+render();
+
+/* DRAW MATCH */
+let ctx=canvas.getContext("2d"),drawing=false;
+let shapes=["Circle","Line","Square"],t=0;
+shapeText.innerText="Draw: "+shapes[t];
+canvas.onpointerdown=()=>drawing=true;
+canvas.onpointerup=()=>drawing=false;
+canvas.onpointermove=e=>{
+  if(!drawing)return;
+  ctx.fillStyle="white";
+  ctx.fillRect(e.offsetX,e.offsetY,4,4);
+};
+function clearCanvas(){ctx.clearRect(0,0,300,300)}
+function checkDraw(){
+  let d=ctx.getImageData(0,0,300,300).data;
+  let p=0; for(let i=0;i<d.length;i+=4) if(d[i])p++;
+  if(p>600){nextLevel();t=(t+1)%shapes.length}
+  shapeText.innerText="Draw: "+shapes[t];
+  clearCanvas();
+}
+
+/* PASSWORD */
+function checkPassword(){
+  let p=userPass.value,s=0;
+  if(p.length>8)s+=25;
+  if(/[A-Z]/.test(p))s+=25;
+  if(/[0-9]/.test(p))s+=25;
+  if(/[^A-Za-z0-9]/.test(p))s+=25;
+  bar.style.width=s+"%";
+  if(s>=75){msg.innerText="STRONG";nextLevel()}
+  else msg.innerText="WEAK";
+}
+
+/* ANTI-TAMPER */
+setInterval(()=>{
+  if(level<1||level>10000){
+    alert("❌ Tampering detected");
+    localStorage.clear();
+    location.reload();
+  }
+},1500);
+</script>
+
+</body>
+</html>
